@@ -359,6 +359,37 @@ describe("hashline edit operations", () => {
     expect(result).toEqual(["a +", "b", "const done = true"])
   })
 
+  it.each([
+    { was: ["src", "index"], now: "src/index" },
+    { was: ["total", "price"], now: "total + price" },
+    { was: ["(", "read", "write", ")"], now: "(read, write)" },
+  ])("keeps $now on one line when the old lines had no operator there", ({ was, now }) => {
+    //#given
+    const lines = [...was]
+
+    //#when
+    const result = applyReplaceLines(lines, anchorFor(lines, 1), anchorFor(lines, lines.length), now)
+
+    //#then
+    expect(result).toEqual([now])
+  })
+
+  it("splits a joined line at the operator the old line ended with, even if it changed", () => {
+    //#given
+    const lines = ["if (ok) {", "return loaded &&", "visible", "}"]
+
+    //#when
+    const result = applyReplaceLines(
+      lines,
+      anchorFor(lines, 1),
+      anchorFor(lines, 4),
+      "if (ok) { return loaded || visible }",
+    )
+
+    //#then
+    expect(result).toEqual(["if (ok) {", "return loaded ||", "visible", "}"])
+  })
+
   it("applies append and prepend operations", () => {
     //#given
     const content = "line 1\nline 2"

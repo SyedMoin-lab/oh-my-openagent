@@ -79,6 +79,13 @@ export function maybeExpandSingleLineMerge(originalLines: string[], replacementL
   for (const part of parts) {
     let idx = merged.indexOf(part, offset)
     let matchedLen = part.length
+    // New text after an old line that had no operator there ("src", "index" to "src/index") is an edit, not a join.
+    const previous = parts[indices.length - 1]
+    const added = idx === -1 ? "" : merged.slice(offset, idx).trim()
+    if (added && previous && stripTrailingContinuationTokens(previous) === previous) {
+      orderedMatch = false
+      break
+    }
     if (idx === -1) {
       const stripped = stripTrailingContinuationTokens(part)
       if (stripped !== part) {
