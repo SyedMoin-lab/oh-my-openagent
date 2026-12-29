@@ -2,7 +2,9 @@ import type { OhMyOpenCodeConfig } from "../../config"
 import type { FallbackModelObject } from "../../config/schema/fallback-models"
 import { agentPattern } from "./agent-resolver"
 import { HOOK_NAME } from "./constants"
+import { lowerReasoningForModel } from "../../shared/agent-variant"
 import { log } from "../../shared/logger"
+import { parseModelString } from "../../shared/model-string-parser"
 import { SessionCategoryRegistry } from "../../shared/session-category-registry"
 import { normalizeFallbackModels, flattenToFallbackModelStrings } from "../../shared/model-resolver"
 import { getDelegatedChildSessionBootstrap } from "../../shared/delegated-child-session-bootstrap"
@@ -22,7 +24,18 @@ export function getFallbackModelsForSession(
   if (!pluginConfig) return []
 
   const raw = getRawFallbackModelsForSession(sessionID, agent, pluginConfig)
-  return flattenToFallbackModelStrings(raw) ?? []
+  return flattenToFallbackModelStrings(raw?.map(withReasoningAsVariant)) ?? []
+}
+
+// The strings only have room for a variant, so the entry's level is lowered for its own model here, like in the
+// other fallback paths (#9918).
+function withReasoningAsVariant(entry: string | FallbackModelObject): string | FallbackModelObject {
+  if (typeof entry === "string") return entry
+  const model = parseModelString(entry.model)
+  const reasoning = entry.reasoning ?? entry.reasoningEffort
+  if (!model || reasoning === undefined) return entry
+  const lowered = lowerReasoningForModel(reasoning, model)
+  return { ...entry, variant: lowered.variant ?? lowered.reasoningEffort }
 }
 
 /**

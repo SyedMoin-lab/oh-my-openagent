@@ -46,6 +46,30 @@ describe("runtime-fallback fallback-models", () => {
     expect(result).toEqual(["openai/gpt-5.5", "anthropic/claude-opus-4-7"])
   })
 
+  test.each([
+    { name: "reasoning", entry: { reasoning: "max" }, expected: "(max)" },
+    {
+      name: "reasoning over the deprecated fields",
+      entry: { reasoning: "max", reasoningEffort: "low", variant: "high" },
+      expected: "(max)",
+    },
+    { name: "reasoningEffort over variant", entry: { reasoningEffort: "low", variant: "high" }, expected: "(low)" },
+    { name: "variant", entry: { variant: "high" }, expected: "(high)" },
+    { name: "reasoning off", entry: { reasoning: "off" }, expected: "(none)" },
+    { name: "reasoning auto", entry: { reasoning: "auto" }, expected: "" },
+    { name: "no level", entry: {}, expected: "" },
+  ])("keeps the level of an object entry: $name", ({ entry, expected }) => {
+    //#given
+    const model = "anthropic/claude-opus-5-6"
+    const pluginConfig = unsafeTestValue({ agents: { oracle: { fallback_models: [{ model, ...entry }] } } })
+
+    //#when
+    const result = getFallbackModelsForSession("ses_runtime_fallback_level", "oracle", pluginConfig)
+
+    //#then
+    expect(result).toEqual([`${model}${expected}`])
+  })
+
   test("inherits prometheus fallback_models for a replaced plan agent by default", () => {
     //#given
     const pluginConfig = unsafeTestValue({

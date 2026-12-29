@@ -2,7 +2,7 @@ import type { FallbackEntry } from "./model-requirements"
 import type { FallbackModelObject } from "./fallback-model-object"
 import { normalizeModel } from "./model-normalization"
 import { resolveModelPipeline } from "./model-resolution-pipeline"
-import { isReasoningLevel } from "./reasoning-level"
+import { isReasoningLevel, splitReasoningSuffix } from "./reasoning-level"
 import type { ConnectedProvidersAdapter } from "./connected-providers-cache"
 import * as connectedProvidersCache from "./connected-providers-cache"
 
@@ -93,10 +93,10 @@ export function flattenToFallbackModelStrings(
     const variant = entry.variant
     if (variant) {
       // Strip any supported inline variant syntax before appending explicit override.
-      // Supports both parenthesized and space-suffix forms so we don't emit
+      // Supports colon, parenthesized and space-suffix forms so we don't emit
       // invalid strings like "provider/model high(low)".
-      const model = entry.model
-        .replace(/\([^()]+\)\s*$/, "")
+      const model = splitReasoningSuffix(entry.model, { allowMaxSuffix: true })
+        .base.replace(/\([^()]+\)\s*$/, "")
         .replace(/\s+([a-z][a-z0-9_-]*)\s*$/i, (match: string, suffix: string) => {
           const normalized = String(suffix).toLowerCase()
           return isReasoningLevel(normalized) ? "" : match

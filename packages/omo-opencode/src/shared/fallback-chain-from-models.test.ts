@@ -282,6 +282,12 @@ describe("flattenToFallbackModelStrings", () => {
     ])
   })
 
+  it("explicit variant overrides colon variant", () => {
+    expect(flattenToFallbackModelStrings([{ model: "anthropic/claude-sonnet-4-6:max", variant: "high" }])).toEqual([
+      "anthropic/claude-sonnet-4-6(high)",
+    ])
+  })
+
   it("explicit variant overrides space-suffix variant", () => {
     expect(flattenToFallbackModelStrings([{ model: "openai/gpt-5.4 high", variant: "low" }])).toEqual([
       "openai/gpt-5.4(low)",
